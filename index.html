@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة استعلام درجات الطلاب</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --primary: #38bdf8;
+            --text: #f8fafc;
+            --success: #4ade80;
+            --border: #334155;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { background-color: var(--card); padding: 35px 25px; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3); text-align: center; border: 1px solid rgba(255,255,255,0.05); }
+        h2 { margin-bottom: 10px; color: var(--primary); font-size: 1.8rem; }
+        .subtitle { color: #94a3b8; margin-bottom: 25px; font-size: 0.95rem; }
+        input { width: 100%; padding: 14px; margin-bottom: 15px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: #fff; text-align: center; font-size: 1.1rem; outline: none; transition: 0.2s; }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(56, 189, 248, 0.2); }
+        button { width: 100%; padding: 14px; border: none; background-color: var(--primary); color: #0f172a; font-weight: bold; border-radius: 8px; cursor: pointer; font-size: 1.1rem; transition: 0.2s; }
+        button:hover { background-color: #0ea5e9; transform: translateY(-1px); }
+        .result-box { margin-top: 30px; padding: 20px; background: #0f172a; border-radius: 10px; display: none; text-align: right; border: 1px solid var(--border); animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .result-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #1e293b; font-size: 1.05rem; }
+        .grade { color: var(--success); font-weight: bold; }
+        .total-row { border: none; margin-top: 15px; padding-top: 15px; border-top: 2px dashed var(--border); font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>بوابة نتائج الطلاب</h2>
+    <p class="subtitle">أدخل الكود الرقمي الخاص بك للاستعلام فوراً</p>
+    
+    <input type="text" id="studentCode" placeholder="مثال: 202601">
+    <button onclick="checkResult()">عرض النتيجة الحالية 🔍</button>
+
+    <div id="resultBox" class="result-box">
+        <h3 id="studentName" style="color: var(--primary); margin-bottom: 20px; text-align: center; font-size: 1.3rem;"></h3>
+        <div class="result-item"><span>درجة أعمال السنة:</span> <span id="m1" class="grade">0</span></div>
+        <div class="result-item"><span>درجة اختبار الميدترم:</span> <span id="m2" class="grade">0</span></div>
+        <div class="result-item"><span>درجة الاختبار العملي:</span> <span id="m3" class="grade">0</span></div>
+        <div class="result-item"><span>درجة الفاينال الكبرى:</span> <span id="m4" class="grade">0</span></div>
+        <div class="result-item total-row">
+            <span>المجموع النهائي:</span> <span id="totalGrade" style="color: #fbbf24;">0</span>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // مفاتيحك الحقيقية هنا يا جو
+    const firebaseConfig = {
+        apiKey: "AIzaSyDonuLI5Sb6NBk5b3TaNOhZu3P1Qual6Zk",
+        authDomain: "student-grades-31c7a.firebaseapp.com",
+        projectId: "student-grades-31c7a",
+        storageBucket: "student-grades-31c7a.firebasestorage.app",
+        messagingSenderId: "829993380342",
+        appId: "1:829993380342:web:f9ac81a9855a22e51a7fd7",
+        measurementId: "G-MCMVPHP0K5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.checkResult = async function() {
+        const code = document.getElementById("studentCode").value.trim();
+        const resultBox = document.getElementById("resultBox");
+        
+        if(!code) { alert("من فضلك اكتب كود الطالب أولاً!"); return; }
+
+        try {
+            const docRef = doc(db, "students", code);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                document.getElementById("studentName").innerText = "الطالب/ " + data.name;
+                document.getElementById("m1").innerText = data.m1 + " درجة";
+                document.getElementById("m2").innerText = data.m2 + " درجة";
+                document.getElementById("m3").innerText = data.m3 + " درجة";
+                document.getElementById("m4").innerText = data.m4 + " درجة";
+                
+                let total = Number(data.m1) + Number(data.m2) + Number(data.m3) + Number(data.m4);
+                document.getElementById("totalGrade").innerText = total + " درجة";
+                
+                resultBox.style.display = "block";
+            } else {
+                alert("عذراً، هذا الكود غير مسجل في قاعدة البيانات!");
+                resultBox.style.display = "none";
+            }
+        } catch (error) {
+            console.error(error);
+            alert("حدث خطأ أثناء الاتصال بالسيرفر.");
+        }
+    }
+</script>
+</body>
+</html>
